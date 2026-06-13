@@ -90,6 +90,12 @@
     /* Empty state */
     .empty { text-align: center; color: #4a4d6a; margin-top: 40px; font-size: 14px; }
 
+    /* Settings */
+    .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #252840; }
+    .settings-label { font-size: 14px; color: #b0b3cc; }
+    .settings-val { font-size: 15px; font-weight: 600; color: #e8e8f0; }
+    .btn-save-settings { width: 100%; background: linear-gradient(135deg,#6366f1,#818cf8); border: none; border-radius: 12px; padding: 13px 0; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px; font-family: inherit; }
+
     /* Week sub info */
     .week-sub { display: flex; justify-content: space-between; margin-top: 4px; }
     .week-sub span { font-size: 11px; color: #4a4d6a; }
@@ -102,10 +108,10 @@
 <div id="app">
   <div class="header">
     <div class="header-label">ميزانيتك الشهرية</div>
-    <div class="header-amount">550 <span>ر.ع</span></div>
+    <div class="header-amount"><span id="hdr-income">550</span> <span>ر.ع</span></div>
     <div class="header-cards">
-      <div class="header-card"><div class="header-card-label">ثابت</div><div class="header-card-val" style="color:#6366f1">100</div></div>
-      <div class="header-card"><div class="header-card-label">متغير</div><div class="header-card-val" style="color:#22d3ee">100</div></div>
+      <div class="header-card"><div class="header-card-label">ثابت</div><div class="header-card-val" id="hdr-fixed" style="color:#6366f1">100</div></div>
+      <div class="header-card"><div class="header-card-label">متغير</div><div class="header-card-val" id="hdr-var" style="color:#22d3ee">100</div></div>
       <div class="header-card"><div class="header-card-label">مدخر</div><div class="header-card-val" id="hdr-savings" style="color:#4ade80">0</div></div>
     </div>
   </div>
@@ -114,6 +120,7 @@
     <button class="tab active" onclick="showTab('dashboard')">الرئيسية</button>
     <button class="tab" onclick="showTab('expenses')">المصاريف</button>
     <button class="tab" onclick="showTab('savings')">الادخار</button>
+    <button class="tab" onclick="showTab('settings')">⚙️</button>
   </div>
 
   <div class="content">
@@ -195,12 +202,44 @@
       </div>
     </div>
 
+    <!-- SETTINGS -->
+    <div id="tab-settings" style="display:none">
+      <div class="card">
+        <div class="card-label">إعدادات الميزانية</div>
+        <div class="settings-row">
+          <input class="input" type="number" id="s-income" placeholder="الراتب الشهري" inputmode="decimal" style="width:130px;text-align:center" />
+          <span class="settings-label">الراتب الشهري (ر.ع)</span>
+        </div>
+        <div class="settings-row">
+          <input class="input" type="number" id="s-fixed" placeholder="المصاريف الثابتة" inputmode="decimal" style="width:130px;text-align:center" />
+          <span class="settings-label">المصاريف الثابتة (ر.ع)</span>
+        </div>
+        <div class="settings-row">
+          <input class="input" type="number" id="s-var" placeholder="المصاريف المتغيرة" inputmode="decimal" style="width:130px;text-align:center" />
+          <span class="settings-label">المصاريف المتغيرة (ر.ع)</span>
+        </div>
+        <div class="settings-row" style="border:none">
+          <input class="input" type="number" id="s-goal" placeholder="هدف الادخار" inputmode="decimal" style="width:130px;text-align:center" />
+          <span class="settings-label">هدف الادخار (ر.ع)</span>
+        </div>
+        <button class="btn-save-settings" onclick="saveSettings()">حفظ الإعدادات</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">القيم الحالية</div>
+        <div id="current-settings"></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <script>
 const INCOME = 550, FIXED = 100, VAR_BUDGET = 100;
 const CATEGORIES = ["أكل","مواصلات","ترفيه","تسوق","صحة","أخرى"];
+
+let settings = JSON.parse(localStorage.getItem("settings_v1") || '{"income":550,"fixed":100,"var":100,"goal":350}');
+var INCOME = settings.income, FIXED = settings.fixed, VAR_BUDGET = settings.var, GOAL = settings.goal;
 
 let expenses = JSON.parse(localStorage.getItem("exp_v2") || "[]");
 let savings = parseFloat(localStorage.getItem("sav_v2") || "0");
@@ -240,6 +279,9 @@ function render() {
   const remaining = INCOME - FIXED - VAR_BUDGET - savings;
 
   // Header
+  document.getElementById("hdr-income").textContent = INCOME;
+  document.getElementById("hdr-fixed").textContent = FIXED;
+  document.getElementById("hdr-var").textContent = VAR_BUDGET;
   document.getElementById("hdr-savings").textContent = savings.toFixed(2);
 
   // Dashboard
@@ -296,9 +338,22 @@ function render() {
 
   // Savings
   document.getElementById("savings-total").textContent = savings.toFixed(2);
-  const spct = pct(savings,350);
+  const spct = pct(savings, GOAL);
   document.getElementById("savings-bar").style.width = spct+"%";
-  document.getElementById("savings-pct").textContent = spct+"% من هدف 350 ر.ع";
+  document.getElementById("savings-pct").textContent = spct+"% من هدف "+GOAL+" ر.ع";
+
+  // Current settings display
+  const cs = document.getElementById("current-settings");
+  if(cs) cs.innerHTML = [
+    {label:"الراتب الشهري", val:INCOME, color:"#fff"},
+    {label:"المصاريف الثابتة", val:FIXED, color:"#6366f1"},
+    {label:"المصاريف المتغيرة", val:VAR_BUDGET, color:"#22d3ee"},
+    {label:"هدف الادخار", val:GOAL, color:"#4ade80"},
+  ].map(i=>`
+    <div class="breakdown-row">
+      <span class="breakdown-val" style="color:${i.color}">${i.val} ر.ع</span>
+      <span class="breakdown-label">${i.label}</span>
+    </div>`).join("");
 
   // Breakdown
   const items = [
@@ -315,12 +370,13 @@ function render() {
 }
 
 function showTab(name) {
-  ["dashboard","expenses","savings"].forEach(t=>{
+  ["dashboard","expenses","savings","settings"].forEach(t=>{
     document.getElementById("tab-"+t).style.display = t===name?"":"none";
   });
   document.querySelectorAll(".tab").forEach((btn,i)=>{
-    btn.classList.toggle("active", ["dashboard","expenses","savings"][i]===name);
+    btn.classList.toggle("active", ["dashboard","expenses","savings","settings"][i]===name);
   });
+  if(name==="settings") loadSettingsForm();
 }
 
 let formOpen = false;
@@ -362,6 +418,26 @@ function addSaving(){
 
 function resetSavings(){
   if(confirm("تبي تصفر الادخار؟")) { savings=0; save(); render(); }
+}
+
+function loadSettingsForm() {
+  document.getElementById("s-income").value = INCOME;
+  document.getElementById("s-fixed").value = FIXED;
+  document.getElementById("s-var").value = VAR_BUDGET;
+  document.getElementById("s-goal").value = GOAL;
+}
+
+function saveSettings() {
+  const inc = parseFloat(document.getElementById("s-income").value);
+  const fix = parseFloat(document.getElementById("s-fixed").value);
+  const vr  = parseFloat(document.getElementById("s-var").value);
+  const gl  = parseFloat(document.getElementById("s-goal").value);
+  if([inc,fix,vr,gl].some(isNaN)) return;
+  INCOME = inc; FIXED = fix; VAR_BUDGET = vr; GOAL = gl;
+  settings = {income:INCOME, fixed:FIXED, var:VAR_BUDGET, goal:GOAL};
+  localStorage.setItem("settings_v1", JSON.stringify(settings));
+  render();
+  alert("✅ تم حفظ الإعدادات!");
 }
 
 // Set today's date in form
