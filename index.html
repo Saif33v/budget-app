@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ميزانيتي</title>
+  <meta name="description" content="أداة تتبع الميزانية الشخصية" />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ميزانيتي" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: #0f1117; color: #e8e8f0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; min-height: 100vh; }
+    #app { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+
+    /* Header */
+    .header { background: linear-gradient(135deg, #1a1d2e 0%, #252840 100%); padding: 48px 24px 20px; border-bottom: 1px solid #2a2d45; }
+    .header-label { font-size: 12px; color: #7b7fa8; letter-spacing: 1px; margin-bottom: 4px; }
+    .header-amount { font-size: 36px; font-weight: 700; color: #fff; letter-spacing: -1px; }
+    .header-amount span { font-size: 16px; color: #7b7fa8; font-weight: 400; }
+    .header-cards { display: flex; gap: 12px; margin-top: 16px; }
+    .header-card { flex: 1; background: #1e2135; border-radius: 10px; padding: 10px 12px; }
+    .header-card-label { font-size: 11px; color: #7b7fa8; }
+    .header-card-val { font-size: 18px; font-weight: 600; }
+
+    /* Tabs */
+    .tabs { display: flex; background: #13151f; border-bottom: 1px solid #2a2d45; position: sticky; top: 0; z-index: 10; }
+    .tab { flex: 1; padding: 13px 0; background: none; border: none; color: #7b7fa8; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; transition: all 0.2s; }
+    .tab.active { color: #6366f1; font-weight: 700; border-bottom-color: #6366f1; }
+
+    /* Content */
+    .content { padding: 20px 16px 100px; }
+
+    /* Cards */
+    .card { background: #1a1d2e; border-radius: 14px; padding: 18px; border: 1px solid #2a2d45; margin-bottom: 16px; }
+    .card-green { background: linear-gradient(135deg,#1e2a1e,#1a2820); border-color: #2d4a35; }
+    .card-label { font-size: 13px; color: #7b7fa8; margin-bottom: 10px; }
+    .card-label-green { color: #6b9e7a; }
+
+    /* Progress bar */
+    .progress-track { background: #252840; border-radius: 999px; height: 8px; overflow: hidden; margin: 8px 0 4px; }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width 0.5s; }
+    .progress-blue { background: linear-gradient(90deg,#6366f1,#22d3ee); }
+    .progress-green { background: linear-gradient(90deg,#22d3ee,#4ade80); }
+    .progress-red { background: #f87171; }
+
+    /* Big number */
+    .big-num { font-size: 28px; font-weight: 700; }
+    .big-num-xl { font-size: 42px; font-weight: 800; }
+    .num-cyan { color: #22d3ee; }
+    .num-green { color: #4ade80; }
+    .num-red { color: #f87171; }
+    .num-yellow { color: #facc15; }
+    .sub-label { font-size: 12px; color: #7b7fa8; margin-right: 4px; }
+
+    /* Buttons */
+    .btn-primary { width: 100%; background: linear-gradient(135deg,#6366f1,#818cf8); border: none; border-radius: 12px; padding: 13px 0; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; margin-bottom: 16px; font-family: inherit; }
+    .btn-add { background: #4ade80; border: none; border-radius: 8px; padding: 10px 20px; color: #0f1117; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+
+    /* Form */
+    .form-box { background: #1a1d2e; border-radius: 14px; padding: 18px; border: 1px solid #2a2d45; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .input { background: #252840; border: 1px solid #3a3d5a; border-radius: 8px; padding: 10px 12px; color: #e8e8f0; font-size: 15px; text-align: right; font-family: inherit; width: 100%; }
+    .input:focus { outline: none; border-color: #6366f1; }
+    select.input { font-size: 14px; }
+
+    /* Expense list */
+    .expense-item { background: #1a1d2e; border-radius: 12px; padding: 12px 16px; border: 1px solid #2a2d45; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .expense-right { text-align: right; flex: 1; }
+    .expense-row { display: flex; justify-content: space-between; align-items: center; }
+    .expense-amount { font-size: 17px; font-weight: 700; color: #f87171; }
+    .expense-date { font-size: 11px; color: #4a4d6a; }
+    .expense-cat { font-size: 12px; color: #7b7fa8; margin-top: 2px; }
+    .btn-delete { background: none; border: none; color: #4a4d6a; cursor: pointer; font-size: 16px; padding: 0 8px; }
+
+    /* Savings row */
+    .savings-row { display: flex; gap: 10px; }
+    .breakdown-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #252840; }
+    .breakdown-val { font-size: 14px; font-weight: 600; }
+    .breakdown-label { font-size: 13px; color: #b0b3cc; }
+
+    /* Category bar */
+    .cat-row { margin-bottom: 10px; }
+    .cat-header { display: flex; justify-content: space-between; font-size: 12px; color: #b0b3cc; margin-bottom: 4px; }
+    .progress-track-sm { background: #252840; border-radius: 999px; height: 5px; overflow: hidden; }
+    .progress-bar-sm { height: 100%; border-radius: 999px; background: linear-gradient(90deg,#6366f1,#22d3ee); }
+
+    /* Empty state */
+    .empty { text-align: center; color: #4a4d6a; margin-top: 40px; font-size: 14px; }
+
+    /* Week sub info */
+    .week-sub { display: flex; justify-content: space-between; margin-top: 4px; }
+    .week-sub span { font-size: 11px; color: #4a4d6a; }
+
+    /* Savings progress */
+    .savings-pct { font-size: 12px; color: #4a7a5a; margin-top: 4px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-label">ميزانيتك الشهرية</div>
+    <div class="header-amount">550 <span>ر.ع</span></div>
+    <div class="header-cards">
+      <div class="header-card"><div class="header-card-label">ثابت</div><div class="header-card-val" style="color:#6366f1">100</div></div>
+      <div class="header-card"><div class="header-card-label">متغير</div><div class="header-card-val" style="color:#22d3ee">100</div></div>
+      <div class="header-card"><div class="header-card-label">مدخر</div><div class="header-card-val" id="hdr-savings" style="color:#4ade80">0</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">الرئيسية</button>
+    <button class="tab" onclick="showTab('expenses')">المصاريف</button>
+    <button class="tab" onclick="showTab('savings')">الادخار</button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <span class="card-label" style="margin:0">ميزانية هذا الأسبوع</span>
+          <span id="week-label" style="font-size:11px;color:#4a4d6a"></span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px">
+          <div><span class="big-num" id="weekly-left-val">25.00</span><span class="sub-label" id="weekly-left-lbl">باقي</span></div>
+          <span style="font-size:13px;color:#7b7fa8">من 25.00 ر.ع</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar progress-blue" id="weekly-bar" style="width:0%"></div></div>
+        <div class="week-sub"><span id="weekly-spent-lbl">صرفت 0.00 ر.ع</span><span></span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">المصاريف المتغيرة — هذا الشهر</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px">
+          <div><span class="big-num" id="month-left-val">100.00</span><span class="sub-label" id="month-left-lbl">باقي</span></div>
+          <span style="font-size:13px;color:#7b7fa8">من 100 ر.ع</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar progress-green" id="month-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="card card-green">
+        <div class="card-label card-label-green">المبلغ الحر المتبقي</div>
+        <div style="font-size:32px;font-weight:700;color:#4ade80"><span id="free-money">350.00</span> <span style="font-size:14px;font-weight:400">ر.ع</span></div>
+        <div style="font-size:12px;color:#4a7a5a;margin-top:4px">بعد الثوابت والمتغير والادخار</div>
+      </div>
+
+      <div class="card" id="cat-card" style="display:none">
+        <div class="card-label">توزيع مصاريف الشهر</div>
+        <div id="cat-bars"></div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="tab-expenses" style="display:none">
+      <button class="btn-primary" id="toggle-form-btn" onclick="toggleForm()">+ أضف مصروف</button>
+      <div id="expense-form" class="form-box" style="display:none">
+        <input class="input" type="number" id="f-amount" placeholder="المبلغ (ر.ع)" inputmode="decimal" />
+        <select class="input" id="f-category">
+          <option>أكل</option><option>مواصلات</option><option>ترفيه</option>
+          <option>تسوق</option><option>صحة</option><option>أخرى</option>
+        </select>
+        <input class="input" type="text" id="f-note" placeholder="ملاحظة (اختياري)" />
+        <input class="input" type="date" id="f-date" />
+        <button class="btn-add" style="width:100%;padding:12px 0;font-size:14px" onclick="addExpense()">حفظ المصروف</button>
+      </div>
+      <div id="expense-list"></div>
+    </div>
+
+    <!-- SAVINGS -->
+    <div id="tab-savings" style="display:none">
+      <div class="card card-green" style="text-align:center;padding:24px">
+        <div class="card-label card-label-green">إجمالي المدخرات</div>
+        <div class="big-num-xl num-green" id="savings-total">0.00</div>
+        <div style="font-size:14px;color:#4a7a5a">ريال عماني</div>
+        <div class="progress-track" style="margin:20px 0 8px"><div class="progress-bar progress-green" id="savings-bar" style="width:0%"></div></div>
+        <div class="savings-pct" id="savings-pct">0% من هدف 350 ر.ع</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">أضف للادخار</div>
+        <div class="savings-row">
+          <input class="input" type="number" id="saving-input" placeholder="المبلغ" inputmode="decimal" style="flex:1" />
+          <button class="btn-add" onclick="addSaving()">أضف</button>
+        </div>
+        <button onclick="resetSavings()" style="margin-top:10px;background:none;border:1px solid #3a3d5a;border-radius:8px;padding:8px 16px;color:#7b7fa8;font-size:12px;cursor:pointer;font-family:inherit">إعادة تصفير الادخار</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">توزيع راتبك</div>
+        <div id="breakdown"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const INCOME = 550, FIXED = 100, VAR_BUDGET = 100;
+const CATEGORIES = ["أكل","مواصلات","ترفيه","تسوق","صحة","أخرى"];
+
+let expenses = JSON.parse(localStorage.getItem("exp_v2") || "[]");
+let savings = parseFloat(localStorage.getItem("sav_v2") || "0");
+
+function save() {
+  localStorage.setItem("exp_v2", JSON.stringify(expenses));
+  localStorage.setItem("sav_v2", String(savings));
+}
+
+function getWeekMonday(d) {
+  const day = d.getDay(), diff = d.getDate() - day + (day===0?-6:1);
+  const m = new Date(d); m.setDate(diff); m.setHours(0,0,0,0); return m;
+}
+function getWeekKey(d) { return getWeekMonday(d).toISOString().slice(0,10); }
+function fmtDate(d) { return d.toLocaleDateString("ar-OM",{day:"numeric",month:"short"}); }
+function getWeekLabel() {
+  const now = new Date(), mon = getWeekMonday(now), sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  return fmtDate(mon)+" – "+fmtDate(sun);
+}
+function thisMonth() { return new Date().toISOString().slice(0,7); }
+function thisWeekKey() { return getWeekKey(new Date()); }
+
+function weekSpent() {
+  const wk = thisWeekKey();
+  return expenses.filter(e=>getWeekKey(new Date(e.date))===wk).reduce((s,e)=>s+e.amount,0);
+}
+function monthSpent() {
+  const m = thisMonth();
+  return expenses.filter(e=>e.date.slice(0,7)===m).reduce((s,e)=>s+e.amount,0);
+}
+function pct(v,max) { return Math.min(100,Math.round(v/max*100)); }
+
+function render() {
+  const ws = weekSpent(), ms = monthSpent();
+  const wBudget = VAR_BUDGET/4;
+  const wLeft = wBudget - ws, mLeft = VAR_BUDGET - ms;
+  const remaining = INCOME - FIXED - VAR_BUDGET - savings;
+
+  // Header
+  document.getElementById("hdr-savings").textContent = savings.toFixed(2);
+
+  // Dashboard
+  document.getElementById("week-label").textContent = getWeekLabel();
+  const wlv = document.getElementById("weekly-left-val");
+  wlv.textContent = Math.abs(wLeft).toFixed(2);
+  wlv.className = "big-num " + (wLeft>=0?"num-cyan":"num-red");
+  document.getElementById("weekly-left-lbl").textContent = wLeft>=0?" باقي":" تجاوزت بـ";
+  document.getElementById("weekly-spent-lbl").textContent = "صرفت "+ws.toFixed(2)+" ر.ع";
+  const wb = document.getElementById("weekly-bar");
+  wb.style.width = pct(ws,wBudget)+"%";
+  wb.className = "progress-bar "+(wLeft>=0?"progress-blue":"progress-red");
+
+  const mlv = document.getElementById("month-left-val");
+  mlv.textContent = Math.abs(mLeft).toFixed(2);
+  mlv.className = "big-num "+(mLeft>=0?"num-green":"num-red");
+  document.getElementById("month-left-lbl").textContent = mLeft>=0?" باقي":" زيادة";
+  const mb = document.getElementById("month-bar");
+  mb.style.width = pct(ms,VAR_BUDGET)+"%";
+  mb.className = "progress-bar "+(mLeft>=0?"progress-green":"progress-red");
+
+  document.getElementById("free-money").textContent = remaining.toFixed(2);
+
+  // Category bars
+  const m = thisMonth();
+  const cats = CATEGORIES.map(c=>({name:c,total:expenses.filter(e=>e.category===c&&e.date.slice(0,7)===m).reduce((s,e)=>s+e.amount,0)})).filter(c=>c.total>0);
+  const catCard = document.getElementById("cat-card");
+  if(cats.length>0){
+    catCard.style.display="";
+    document.getElementById("cat-bars").innerHTML = cats.map(c=>`
+      <div class="cat-row">
+        <div class="cat-header"><span>${c.name}</span><span>${c.total.toFixed(2)} ر.ع</span></div>
+        <div class="progress-track-sm"><div class="progress-bar-sm" style="width:${pct(c.total,VAR_BUDGET)}%"></div></div>
+      </div>`).join("");
+  } else catCard.style.display="none";
+
+  // Expense list
+  const el = document.getElementById("expense-list");
+  if(expenses.length===0){
+    el.innerHTML = '<div class="empty">ما في مصاريف مسجلة بعد</div>';
+  } else {
+    el.innerHTML = expenses.map(e=>`
+      <div class="expense-item">
+        <button class="btn-delete" onclick="deleteExpense(${e.id})">🗑</button>
+        <div class="expense-right">
+          <div class="expense-row">
+            <span class="expense-date">${e.date}</span>
+            <span class="expense-amount">${e.amount.toFixed(2)} ر.ع</span>
+          </div>
+          <div class="expense-cat">${e.category}${e.note?" — "+e.note:""}</div>
+        </div>
+      </div>`).join("");
+  }
+
+  // Savings
+  document.getElementById("savings-total").textContent = savings.toFixed(2);
+  const spct = pct(savings,350);
+  document.getElementById("savings-bar").style.width = spct+"%";
+  document.getElementById("savings-pct").textContent = spct+"% من هدف 350 ر.ع";
+
+  // Breakdown
+  const items = [
+    {label:"مصاريف ثابتة",val:FIXED,color:"#6366f1"},
+    {label:"مصاريف متغيرة",val:VAR_BUDGET,color:"#22d3ee"},
+    {label:"المدخرات الحالية",val:savings,color:"#4ade80"},
+    {label:"متاح للادخار الإضافي",val:remaining,color:"#facc15"},
+  ];
+  document.getElementById("breakdown").innerHTML = items.map(i=>`
+    <div class="breakdown-row">
+      <span class="breakdown-val" style="color:${i.color}">${i.val.toFixed(2)} ر.ع</span>
+      <span class="breakdown-label">${i.label}</span>
+    </div>`).join("");
+}
+
+function showTab(name) {
+  ["dashboard","expenses","savings"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display = t===name?"":"none";
+  });
+  document.querySelectorAll(".tab").forEach((btn,i)=>{
+    btn.classList.toggle("active", ["dashboard","expenses","savings"][i]===name);
+  });
+}
+
+let formOpen = false;
+function toggleForm(){
+  formOpen = !formOpen;
+  document.getElementById("expense-form").style.display = formOpen?"flex":"none";
+  document.getElementById("toggle-form-btn").textContent = formOpen?"إلغاء":"+ أضف مصروف";
+  if(formOpen) document.getElementById("f-date").value = new Date().toISOString().slice(0,10);
+}
+
+function addExpense(){
+  const amt = parseFloat(document.getElementById("f-amount").value);
+  if(!amt||isNaN(amt)) return;
+  expenses.unshift({
+    id: Date.now(),
+    amount: amt,
+    category: document.getElementById("f-category").value,
+    note: document.getElementById("f-note").value.trim(),
+    date: document.getElementById("f-date").value
+  });
+  save(); render();
+  document.getElementById("f-amount").value="";
+  document.getElementById("f-note").value="";
+  toggleForm();
+}
+
+function deleteExpense(id){
+  expenses = expenses.filter(e=>e.id!==id);
+  save(); render();
+}
+
+function addSaving(){
+  const v = parseFloat(document.getElementById("saving-input").value);
+  if(!v||isNaN(v)||v<=0) return;
+  savings = Math.round((savings+v)*100)/100;
+  document.getElementById("saving-input").value="";
+  save(); render();
+}
+
+function resetSavings(){
+  if(confirm("تبي تصفر الادخار؟")) { savings=0; save(); render(); }
+}
+
+// Set today's date in form
+document.getElementById("f-date").value = new Date().toISOString().slice(0,10);
+
+// Service Worker registration
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+render();
+</script>
+</body>
+</html>
